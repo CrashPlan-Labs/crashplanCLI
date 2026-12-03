@@ -1,5 +1,6 @@
 import click.exceptions
 import pytest
+from tests.conftest import isolated_filesystem
 
 from crashplancli.click_ext.types import AutoDecodedFile
 from crashplancli.click_ext.types import FileOrString
@@ -19,7 +20,7 @@ HEADERED_CSV = [
 
 
 def test_read_csv_handles_headerless_columns_in_proper_number_and_order(runner):
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_csv.csv", "w") as csv:
             csv.writelines(HEADERLESS_CSV)
         with open("test_csv.csv") as csv:
@@ -29,7 +30,7 @@ def test_read_csv_handles_headerless_columns_in_proper_number_and_order(runner):
 
 
 def test_read_csv_handles_headered_columns_in_arbitrary_number_and_order(runner):
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_csv.csv", "w") as csv:
             csv.writelines(HEADERED_CSV)
         with open("test_csv.csv") as csv:
@@ -41,7 +42,7 @@ def test_read_csv_handles_headered_columns_in_arbitrary_number_and_order(runner)
 def test_read_csv_raises_when_no_header_detected_and_column_count_doesnt_match_expected_header(
     runner,
 ):
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_csv.csv", "w") as csv:
             csv.writelines(HEADERLESS_CSV)
         with open("test_csv.csv") as csv:
@@ -50,7 +51,7 @@ def test_read_csv_raises_when_no_header_detected_and_column_count_doesnt_match_e
 
 
 def test_read_csv_when_all_expected_headers_present_filters_out_extra_columns(runner):
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_csv.csv", "w") as csv:
             csv.writelines(HEADERED_CSV)
         with open("test_csv.csv") as csv:
@@ -59,7 +60,7 @@ def test_read_csv_when_all_expected_headers_present_filters_out_extra_columns(ru
 
 
 def test_read_csv_when_some_but_not_all_required_headers_present_raises(runner):
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_csv.csv", "w") as csv:
             csv.writelines(HEADERED_CSV)
         with open("test_csv.csv") as csv:
@@ -72,7 +73,7 @@ def test_read_csv_when_some_but_not_all_required_headers_present_raises(runner):
     ["utf8", "utf16", "latin_1"],
 )
 def test_read_csv_reads_various_encodings_automatically(runner, encoding):
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test.csv", "w", encoding=encoding) as file:
             file.write("".join(HEADERED_CSV))
 
@@ -103,7 +104,7 @@ def test_FileOrString_arg_handles_various_encodings_automatically(runner, encodi
         "tapas. Señor Muñoz built the façade; guests coöperate at the fête in "
         'Besançon."}'
     )
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test1.json", "w", encoding=encoding) as file:
             file.write(test_data)
 

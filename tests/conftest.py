@@ -1,4 +1,8 @@
 import json
+import os
+import tempfile
+from contextlib import chdir
+from contextlib import contextmanager
 from datetime import datetime
 from datetime import timedelta
 from datetime import timezone
@@ -14,6 +18,19 @@ import crashplancli.errors as error_tracker
 from crashplancli.config import ConfigAccessor
 from crashplancli.options import CLIState
 from crashplancli.profile import crashplanProfile
+
+
+@contextmanager
+def isolated_filesystem():
+    """Run the enclosed block inside a fresh temporary directory.
+
+    Replaces click's deprecated ``CliRunner.isolated_filesystem()``. The
+    directory and anything written to it are removed when the block exits.
+    """
+    with tempfile.TemporaryDirectory() as temp_dir:
+        with chdir(os.path.realpath(temp_dir)):
+            yield temp_dir
+
 
 TEST_ID = "TEST_ID"
 

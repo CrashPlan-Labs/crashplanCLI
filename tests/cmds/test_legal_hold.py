@@ -1,10 +1,12 @@
 import datetime
 
 import pytest
-from pycpg.exceptions import PycpgBadRequestError
+from pycpg.exceptions import PycpgLegalHoldNotFoundOrPermissionDeniedError
+from pycpg.exceptions import PycpgUserAlreadyAddedError
 from pycpg.response import PycpgResponse
 from requests import HTTPError
 from requests import Response
+from tests.conftest import isolated_filesystem
 
 from crashplancli.cmds.legal_hold import _check_matter_is_accessible
 from crashplancli.date_helper import convert_datetime_to_timestamp
@@ -307,8 +309,9 @@ def check_matter_accessible_success(cli_state, matter_response):
 
 @pytest.fixture
 def check_matter_accessible_failure(cli_state, custom_error):
-    cli_state.sdk.legalhold.get_matter_by_uid.side_effect = PycpgBadRequestError(
-        custom_error
+    # pycpg converts the server's 403 into this error type.
+    cli_state.sdk.legalhold.get_matter_by_uid.side_effect = (
+        PycpgLegalHoldNotFoundOrPermissionDeniedError(custom_error, TEST_MATTER_ID)
     )
 
 
@@ -323,11 +326,14 @@ def user_already_added_response(mocker):
     mock_response.text = "USER_ALREADY_IN_HOLD"
     http_error = HTTPError()
     http_error.response = mock_response
-    return PycpgBadRequestError(http_error)
+    # pycpg converts the server's USER_ALREADY_IN_HOLD response into this error type.
+    return PycpgUserAlreadyAddedError(
+        http_error, ACTIVE_TEST_USER_ID, f"legal hold matter id={TEST_MATTER_ID}"
+    )
 
 
 def test_add_user_raises_user_already_added_error_when_user_already_on_hold(
-    runner, cli_state, user_already_added_response
+    runner, cli_state, user_already_added_response, get_user_id_success
 ):
 
     cli_state.sdk.legalhold.add_to_matter.side_effect = user_already_added_response
@@ -344,7 +350,10 @@ def test_add_user_raises_user_already_added_error_when_user_already_on_hold(
         obj=cli_state,
     )
     assert result.exit_code == 1
-    assert f"'{ACTIVE_TEST_USERNAME}' is already on the legal hold matter id={TEST_MATTER_ID}"
+    assert (
+        f"User with ID {ACTIVE_TEST_USER_ID} is already on the legal hold matter "
+        f"id={TEST_MATTER_ID}" in result.output
+    )
 
 
 def test_add_user_raises_legalhold_not_found_error_if_matter_inaccessible(
@@ -364,8 +373,8 @@ def test_add_user_raises_legalhold_not_found_error_if_matter_inaccessible(
     )
     assert result.exit_code == 1
     assert (
-        f"Matter with id={TEST_MATTER_ID} either does not exist or your profile does not have "
-        f"permission to view it."
+        f"Matter with UID '{TEST_MATTER_ID}' can not be found. Your account may not have "
+        "permission to view the matter." in result.output
     )
 
 
@@ -406,8 +415,8 @@ def test_remove_user_raises_legalhold_not_found_error_if_matter_inaccessible(
     )
     assert result.exit_code == 1
     assert (
-        f"Matter with id={TEST_MATTER_ID} either does not exist or your profile does not have "
-        "permission to view it."
+        f"Matter with UID '{TEST_MATTER_ID}' can not be found. Your account may not have "
+        "permission to view the matter." in result.output
     )
 
 
@@ -436,7 +445,7 @@ def test_remove_user_raises_user_not_in_matter_error_if_user_not_active_in_matte
     assert result.exit_code == 1
     assert (
         f"User '{ACTIVE_TEST_USERNAME}' is not an active member of legal hold matter "
-        f"'{TEST_MATTER_ID}'"
+        f"'{TEST_MATTER_ID}'" in result.output
     )
 
 
@@ -596,7 +605,7 @@ def test_show_matter_does_not_print_preservation_policy(
 
 def test_add_bulk_users_uses_expected_arguments(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_add.csv", "w") as csv:
             csv.writelines(["matter_id,username\n", "test,value\n"])
         runner.invoke(cli, ["legal-hold", "bulk", "add", "test_add.csv"], obj=cli_state)
@@ -607,7 +616,7 @@ def test_add_bulk_users_uses_expected_arguments(runner, mocker, cli_state):
 
 def test_remove_bulk_users_uses_expected_arguments(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_remove.csv", "w") as csv:
             csv.writelines(["matter_id,username\n", "test,value\n"])
         runner.invoke(

@@ -9,6 +9,7 @@ from pycpg.exceptions import PycpgNotFoundError
 from pycpg.exceptions import PycpgOrgNotFoundError
 from tests.conftest import create_mock_http_error
 from tests.conftest import create_mock_response
+from tests.conftest import isolated_filesystem
 
 from crashplancli.main import cli
 from crashplancli.worker import WorkerStats
@@ -843,7 +844,7 @@ def test_bulk_update_uses_expected_arguments_when_only_some_are_passed(
     runner, mocker, cli_state
 ):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_update.csv", "w") as csv:
             csv.writelines(
                 [
@@ -873,7 +874,7 @@ def test_bulk_update_uses_expected_arguments_when_all_are_passed(
     runner, mocker, cli_state
 ):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_update.csv", "w") as csv:
             csv.writelines(
                 [
@@ -901,7 +902,7 @@ def test_bulk_update_uses_expected_arguments_when_all_are_passed(
 
 def test_bulk_update_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_update.csv", "w") as csv:
             csv.writelines(
                 [
@@ -944,7 +945,7 @@ def test_bulk_update_uses_handler_that_when_encounters_error_increments_total_er
 
     cli_state.sdk.users.update_user.side_effect = _update
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_update.csv", "w") as csv:
             csv.writelines(lines)
         runner.invoke(
@@ -1014,7 +1015,7 @@ def test_move_calls_change_org_assignment_with_org_id_correct_parameters(
 
 def test_bulk_move_uses_expected_arguments(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_move.csv", "w") as csv:
             csv.writelines(["username,org_id\n", f"{TEST_USERNAME},4321\n"])
         runner.invoke(
@@ -1028,7 +1029,7 @@ def test_bulk_move_uses_expected_arguments(runner, mocker, cli_state):
 
 def test_bulk_move_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_move.csv", "w") as csv:
             csv.writelines(["username,org_id\n\n\n", f"{TEST_USERNAME},4321\n\n\n"])
         runner.invoke(
@@ -1052,7 +1053,7 @@ def test_bulk_move_uses_handler_that_when_encounters_error_increments_total_erro
 
     cli_state.sdk.users.get_by_username.side_effect = _get
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_move.csv", "w") as csv:
             csv.writelines(lines)
         runner.invoke(
@@ -1071,7 +1072,7 @@ def test_bulk_move_uses_handle_than_when_called_and_row_has_missing_username_err
 ):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
     lines = ["username,org_id\n", ",123\n"]  # Missing username
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_move.csv", "w") as csv:
             csv.writelines(lines)
         runner.invoke(
@@ -1087,7 +1088,7 @@ def test_bulk_move_uses_handle_than_when_called_and_row_has_missing_username_err
 
 def test_bulk_deactivate_uses_expected_arguments(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_deactivate.csv", "w") as csv:
             csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
         runner.invoke(
@@ -1107,7 +1108,7 @@ def test_bulk_deactivate_uses_expected_arguments(runner, mocker, cli_state):
 
 def test_bulk_deactivate_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_deactivate.csv", "w") as csv:
             csv.writelines(["username\n\n\n", f"{TEST_USERNAME}\n\n\n"])
         runner.invoke(
@@ -1137,7 +1138,7 @@ def test_bulk_deactivate_uses_handler_that_when_encounters_error_increments_tota
 
     cli_state.sdk.users.get_by_username.side_effect = _get
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_deactivate.csv", "w") as csv:
             csv.writelines(lines)
         runner.invoke(
@@ -1153,7 +1154,7 @@ def test_bulk_deactivate_uses_handler_that_when_encounters_error_increments_tota
 
 def test_bulk_reactivate_uses_expected_arguments(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_reactivate.csv", "w") as csv:
             csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
         runner.invoke(
@@ -1169,7 +1170,7 @@ def test_bulk_reactivate_uses_expected_arguments(runner, mocker, cli_state):
 
 def test_bulk_reactivate_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_reactivate.csv", "w") as csv:
             csv.writelines(["username\n\n\n", f"{TEST_USERNAME}\n\n\n"])
         runner.invoke(
@@ -1196,7 +1197,7 @@ def test_bulk_reactivate_uses_handler_that_when_encounters_error_increments_tota
 
     cli_state.sdk.users.get_by_username.side_effect = _get
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_reactivate.csv", "w") as csv:
             csv.writelines(lines)
         runner.invoke(
@@ -1212,7 +1213,7 @@ def test_bulk_reactivate_uses_handler_that_when_encounters_error_increments_tota
 
 def test_bulk_block_uses_expected_arguments(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_block.csv", "w") as csv:
             csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
         runner.invoke(
@@ -1228,7 +1229,7 @@ def test_bulk_block_uses_expected_arguments(runner, mocker, cli_state):
 
 def test_bulk_block_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_block.csv", "w") as csv:
             csv.writelines(["username\n\n\n", f"{TEST_USERNAME}\n\n\n"])
         runner.invoke(
@@ -1246,7 +1247,7 @@ def test_bulk_block_handler_calls_block_for_each_user(
     runner, mocker, cli_state, get_user_id_success
 ):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_block.csv", "w") as csv:
             csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
         runner.invoke(
@@ -1273,7 +1274,7 @@ def test_bulk_block_uses_handler_that_when_encounters_error_increments_total_err
 
     cli_state.sdk.users.get_by_username.side_effect = _get
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_block.csv", "w") as csv:
             csv.writelines(lines)
         runner.invoke(
@@ -1289,7 +1290,7 @@ def test_bulk_block_uses_handler_that_when_encounters_error_increments_total_err
 
 def test_bulk_unblock_uses_expected_arguments(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_unblock.csv", "w") as csv:
             csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
         runner.invoke(
@@ -1305,7 +1306,7 @@ def test_bulk_unblock_uses_expected_arguments(runner, mocker, cli_state):
 
 def test_bulk_unblock_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_unblock.csv", "w") as csv:
             csv.writelines(["username\n\n\n", f"{TEST_USERNAME}\n\n\n"])
         runner.invoke(
@@ -1323,7 +1324,7 @@ def test_bulk_unblock_handler_calls_unblock_for_each_user(
     runner, mocker, cli_state, get_user_id_success
 ):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_unblock.csv", "w") as csv:
             csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
         runner.invoke(
@@ -1350,7 +1351,7 @@ def test_bulk_unblock_uses_handler_that_when_encounters_error_increments_total_e
 
     cli_state.sdk.users.get_by_username.side_effect = _get
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_unblock.csv", "w") as csv:
             csv.writelines(lines)
         runner.invoke(
@@ -1366,7 +1367,7 @@ def test_bulk_unblock_uses_handler_that_when_encounters_error_increments_total_e
 
 def test_bulk_add_roles_uses_expected_arguments(runner, mocker, cli_state_with_user):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_add_roles.csv", "w") as csv:
             csv.writelines(
                 ["username,role_name\n", f"{TEST_USERNAME},{TEST_ROLE_NAME}\n"]
@@ -1385,7 +1386,7 @@ def test_bulk_add_roles_uses_expected_arguments(runner, mocker, cli_state_with_u
 
 def test_bulk_add_roles_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_add_roles.csv", "w") as csv:
             csv.writelines(
                 ["username,role_name\n\n\n", f"{TEST_USERNAME},{TEST_ROLE_NAME}\n\n\n"]
@@ -1416,7 +1417,7 @@ def test_bulk_add_roles_uses_handler_that_when_encounters_error_increments_total
 
     cli_state.sdk.users.get_by_username.side_effect = _get
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_add_roles.csv", "w") as csv:
             csv.writelines(
                 ["username,role_name\n", f"{TEST_USERNAME},{TEST_ROLE_NAME}\n"]
@@ -1439,7 +1440,7 @@ def test_bulk_add_roles_uses_handler_that_when_encounters_error_increments_total
 
 def test_bulk_remove_roles_uses_expected_arguments(runner, mocker, cli_state_with_user):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_remove_roles.csv", "w") as csv:
             csv.writelines(
                 ["username,role_name\n", f"{TEST_USERNAME},{TEST_ROLE_NAME}\n"]
@@ -1462,7 +1463,7 @@ def test_bulk_remove_roles_uses_expected_arguments(runner, mocker, cli_state_wit
 
 def test_bulk_remove_roles_ignores_blank_lines(runner, mocker, cli_state):
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_remove_roles.csv", "w") as csv:
             csv.writelines(
                 ["username,role_name\n\n\n", f"{TEST_USERNAME},{TEST_ROLE_NAME}\n\n\n"]
@@ -1498,7 +1499,7 @@ def test_bulk_remove_roles_uses_handler_that_when_encounters_error_increments_to
 
     cli_state.sdk.users.get_by_username.side_effect = _get
     bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
-    with runner.isolated_filesystem():
+    with isolated_filesystem():
         with open("test_bulk_remove_roles.csv", "w") as csv:
             csv.writelines(
                 ["username,role_name\n", f"{TEST_USERNAME},{TEST_ROLE_NAME}\n"]
