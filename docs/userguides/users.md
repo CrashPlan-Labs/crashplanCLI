@@ -48,6 +48,22 @@ crashplan users bulk deactivate users_to_deactivate.csv
 
 Similarly, use the `reactivate` and `bulk reactivate` commands to reactivate a user.
 
+## Block a User
+
+A blocked user cannot log in or restore files. Backups continue if the user is still active.
+
+You can block a user with the following command:
+```bash
+crashplan users block arthur.pendragon@example.com
+```
+
+To block multiple users at once, enter each username on a new line in a CSV file, then use the `bulk block` command with the CSV file path. For example:
+```bash
+crashplan users bulk block users_to_block.csv
+```
+
+Similarly, use the `unblock` and `bulk unblock` commands to unblock a user.
+
 ## Assign an Organization
 
 Use [Organizations](https://support.crashplan.com/hc/en-us/articles/9222924876941-Organizations-reference) to group users together in the CrashPlan environment.
@@ -102,9 +118,9 @@ crashplan users bulk generate-template [update|move|add-alias|remove-alias|updat
 
 Once generated, fill out and use each of the CSV templates with their respective bulk commands.
 ```bash
-crashplan users bulk [update|move|deactivate|reactivate] bulk-command.csv
+crashplan users bulk [update|move|deactivate|reactivate|block|unblock] bulk-command.csv
 ```
 
-A CSV with a `username` column and a single username on each new line is used for the `reactivate` and `deactivate` bulk commands.  These commands are not available as options for `generate-template`.
+A CSV with a `username` column and a single username on each new line is used for the `reactivate`, `deactivate`, `block`, and `unblock` bulk commands.  These commands are not available as options for `generate-template`.
 
 Learn more about [Managing Users](../commands/users.md).

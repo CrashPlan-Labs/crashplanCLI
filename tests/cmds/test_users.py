@@ -268,6 +268,16 @@ def deactivate_user_legal_hold_failure(mocker, cli_state):
 
 
 @pytest.fixture
+def block_user_success(mocker, cli_state):
+    cli_state.sdk.users.block.return_value = create_mock_response(mocker)
+
+
+@pytest.fixture
+def unblock_user_success(mocker, cli_state):
+    cli_state.sdk.users.unblock.return_value = create_mock_response(mocker)
+
+
+@pytest.fixture
 def reactivate_user_success(mocker, cli_state):
     cli_state.sdk.users.deactivate.return_value = create_mock_response(mocker)
 
@@ -792,6 +802,35 @@ def test_deactivate_when_user_on_legal_hold_outputs_expected_error_text(
     )
 
 
+def test_block_calls_block_with_correct_parameters(
+    runner, cli_state, get_user_id_success, block_user_success
+):
+    command = ["users", "block", "test@example.com"]
+    result = runner.invoke(cli, command, obj=cli_state)
+    assert result.exit_code == 0
+    cli_state.sdk.users.block.assert_called_once_with(TEST_USER_ID)
+    cli_state.sdk.users.deactivate.assert_not_called()
+
+
+def test_block_does_not_accept_purge_date_option(
+    runner, cli_state, get_user_id_success, block_user_success
+):
+    command = ["users", "block", "test@example.com", "--purge-date", "2030-01-01"]
+    result = runner.invoke(cli, command, obj=cli_state)
+    assert result.exit_code != 0
+    cli_state.sdk.users.block.assert_not_called()
+
+
+def test_unblock_calls_unblock_with_correct_parameters(
+    runner, cli_state, get_user_id_success, unblock_user_success
+):
+    command = ["users", "unblock", "test@example.com"]
+    result = runner.invoke(cli, command, obj=cli_state)
+    assert result.exit_code == 0
+    cli_state.sdk.users.unblock.assert_called_once_with(TEST_USER_ID)
+    cli_state.sdk.users.reactivate.assert_not_called()
+
+
 def test_reactivate_calls_reactivate_with_correct_parameters(
     runner, cli_state, get_user_id_success, deactivate_user_success
 ):
@@ -1163,6 +1202,160 @@ def test_bulk_reactivate_uses_handler_that_when_encounters_error_increments_tota
         runner.invoke(
             cli,
             ["users", "bulk", "reactivate", "test_bulk_reactivate.csv"],
+            obj=cli_state,
+        )
+    handler = bulk_processor.call_args[0][0]
+    handler(username="test@example.com")
+    handler(username="not.test@example.com")
+    assert worker_stats.increment_total_errors.call_count == 1
+
+
+def test_bulk_block_uses_expected_arguments(runner, mocker, cli_state):
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_block.csv", "w") as csv:
+            csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
+        runner.invoke(
+            cli,
+            ["users", "bulk", "block", "test_bulk_block.csv"],
+            obj=cli_state,
+        )
+    assert bulk_processor.call_args[0][1] == [
+        {"username": TEST_USERNAME, "blocked": "False"}
+    ]
+    bulk_processor.assert_called_once()
+
+
+def test_bulk_block_ignores_blank_lines(runner, mocker, cli_state):
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_block.csv", "w") as csv:
+            csv.writelines(["username\n\n\n", f"{TEST_USERNAME}\n\n\n"])
+        runner.invoke(
+            cli,
+            ["users", "bulk", "block", "test_bulk_block.csv"],
+            obj=cli_state,
+        )
+    assert bulk_processor.call_args[0][1] == [
+        {"username": TEST_USERNAME, "blocked": "False"}
+    ]
+    bulk_processor.assert_called_once()
+
+
+def test_bulk_block_handler_calls_block_for_each_user(
+    runner, mocker, cli_state, get_user_id_success
+):
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_block.csv", "w") as csv:
+            csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
+        runner.invoke(
+            cli,
+            ["users", "bulk", "block", "test_bulk_block.csv"],
+            obj=cli_state,
+        )
+    handler = bulk_processor.call_args[0][0]
+    row = handler(username=TEST_USERNAME, blocked="False")
+    assert row["blocked"] == "True"
+    cli_state.sdk.users.block.assert_called_once_with(TEST_USER_ID)
+    cli_state.sdk.users.deactivate.assert_not_called()
+
+
+def test_bulk_block_uses_handler_that_when_encounters_error_increments_total_errors(
+    runner, mocker, cli_state, worker_stats, get_users_response
+):
+    lines = ["username\n", f"{TEST_USERNAME}\n"]
+
+    def _get(username, *args, **kwargs):
+        if username == "test@example.com":
+            raise Exception("TEST")
+        return get_users_response
+
+    cli_state.sdk.users.get_by_username.side_effect = _get
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_block.csv", "w") as csv:
+            csv.writelines(lines)
+        runner.invoke(
+            cli,
+            ["users", "bulk", "block", "test_bulk_block.csv"],
+            obj=cli_state,
+        )
+    handler = bulk_processor.call_args[0][0]
+    handler(username="test@example.com")
+    handler(username="not.test@example.com")
+    assert worker_stats.increment_total_errors.call_count == 1
+
+
+def test_bulk_unblock_uses_expected_arguments(runner, mocker, cli_state):
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_unblock.csv", "w") as csv:
+            csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
+        runner.invoke(
+            cli,
+            ["users", "bulk", "unblock", "test_bulk_unblock.csv"],
+            obj=cli_state,
+        )
+    assert bulk_processor.call_args[0][1] == [
+        {"username": TEST_USERNAME, "unblocked": "False"}
+    ]
+    bulk_processor.assert_called_once()
+
+
+def test_bulk_unblock_ignores_blank_lines(runner, mocker, cli_state):
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_unblock.csv", "w") as csv:
+            csv.writelines(["username\n\n\n", f"{TEST_USERNAME}\n\n\n"])
+        runner.invoke(
+            cli,
+            ["users", "bulk", "unblock", "test_bulk_unblock.csv"],
+            obj=cli_state,
+        )
+    assert bulk_processor.call_args[0][1] == [
+        {"username": TEST_USERNAME, "unblocked": "False"}
+    ]
+    bulk_processor.assert_called_once()
+
+
+def test_bulk_unblock_handler_calls_unblock_for_each_user(
+    runner, mocker, cli_state, get_user_id_success
+):
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_unblock.csv", "w") as csv:
+            csv.writelines(["username\n", f"{TEST_USERNAME}\n"])
+        runner.invoke(
+            cli,
+            ["users", "bulk", "unblock", "test_bulk_unblock.csv"],
+            obj=cli_state,
+        )
+    handler = bulk_processor.call_args[0][0]
+    row = handler(username=TEST_USERNAME, unblocked="False")
+    assert row["unblocked"] == "True"
+    cli_state.sdk.users.unblock.assert_called_once_with(TEST_USER_ID)
+    cli_state.sdk.users.reactivate.assert_not_called()
+
+
+def test_bulk_unblock_uses_handler_that_when_encounters_error_increments_total_errors(
+    runner, mocker, cli_state, worker_stats, get_users_response
+):
+    lines = ["username\n", f"{TEST_USERNAME}\n"]
+
+    def _get(username, *args, **kwargs):
+        if username == "test@example.com":
+            raise Exception("TEST")
+        return get_users_response
+
+    cli_state.sdk.users.get_by_username.side_effect = _get
+    bulk_processor = mocker.patch(f"{_NAMESPACE}.run_bulk_process")
+    with runner.isolated_filesystem():
+        with open("test_bulk_unblock.csv", "w") as csv:
+            csv.writelines(lines)
+        runner.invoke(
+            cli,
+            ["users", "bulk", "unblock", "test_bulk_unblock.csv"],
             obj=cli_state,
         )
     handler = bulk_processor.call_args[0][0]

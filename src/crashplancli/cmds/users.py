@@ -211,6 +211,24 @@ def deactivate(state, purge_date, username):
 @users.command()
 @username_arg
 @sdk_options()
+def block(state, username):
+    """Block a user. A blocked user cannot log in or restore files."""
+    sdk = state.sdk
+    _block_user(sdk, username)
+
+
+@users.command()
+@username_arg
+@sdk_options()
+def unblock(state, username):
+    """Unblock a user, allowing them to log in and restore files."""
+    sdk = state.sdk
+    _unblock_user(sdk, username)
+
+
+@users.command()
+@username_arg
+@sdk_options()
 def reactivate(state, username):
     """Reactivate a user."""
     sdk = state.sdk
@@ -233,6 +251,8 @@ _bulk_user_move_headers = ["username", "org_id"]
 _bulk_user_roles_headers = ["username", "role_name"]
 
 _bulk_user_activation_headers = ["username"]
+
+_bulk_user_block_headers = ["username"]
 
 
 @users.command(name="move")
@@ -483,6 +503,84 @@ def bulk_reactivate(state, csv_rows, format):
 
 
 @bulk.command(
+    name="block",
+    help=f"Block a list of users from the provided CSV in format: {','.join(_bulk_user_block_headers)}",
+)
+@read_csv_arg(headers=_bulk_user_block_headers)
+@format_option
+@sdk_options()
+def bulk_block(state, csv_rows, format):
+    """Block a list of users."""
+
+    # Initialize the SDK before starting any bulk processes
+    # to prevent multiple instances and having to enter 2fa multiple times.
+    sdk = state.sdk
+
+    csv_rows[0]["blocked"] = "False"
+    formatter = OutputFormatter(format, {key: key for key in csv_rows[0].keys()})
+    stats = create_worker_stats(len(csv_rows))
+
+    def handle_row(**row):
+        try:
+            _block_user(
+                sdk, **{key: row[key] for key in row.keys() if key != "blocked"}
+            )
+            row["blocked"] = "True"
+        except Exception as err:
+            row["blocked"] = f"False: {err}"
+            stats.increment_total_errors()
+        return row
+
+    result_rows = run_bulk_process(
+        handle_row,
+        csv_rows,
+        progress_label="Blocking users:",
+        stats=stats,
+        raise_global_error=False,
+    )
+    formatter.echo_formatted_list(result_rows)
+
+
+@bulk.command(
+    name="unblock",
+    help=f"Unblock a list of users from the provided CSV in format: {','.join(_bulk_user_block_headers)}",
+)
+@read_csv_arg(headers=_bulk_user_block_headers)
+@format_option
+@sdk_options()
+def bulk_unblock(state, csv_rows, format):
+    """Unblock a list of users."""
+
+    # Initialize the SDK before starting any bulk processes
+    # to prevent multiple instances and having to enter 2fa multiple times.
+    sdk = state.sdk
+
+    csv_rows[0]["unblocked"] = "False"
+    formatter = OutputFormatter(format, {key: key for key in csv_rows[0].keys()})
+    stats = create_worker_stats(len(csv_rows))
+
+    def handle_row(**row):
+        try:
+            _unblock_user(
+                sdk, **{key: row[key] for key in row.keys() if key != "unblocked"}
+            )
+            row["unblocked"] = "True"
+        except Exception as err:
+            row["unblocked"] = f"False: {err}"
+            stats.increment_total_errors()
+        return row
+
+    result_rows = run_bulk_process(
+        handle_row,
+        csv_rows,
+        progress_label="Unblocking users:",
+        stats=stats,
+        raise_global_error=False,
+    )
+    formatter.echo_formatted_list(result_rows)
+
+
+@bulk.command(
     name="add-roles",
     help=f"Add roles to a list of users from the provided CSV in format: {','.join(_bulk_user_roles_headers)}",
 )
@@ -702,6 +800,16 @@ def _deactivate_user(
             for device in devices:
                 guid = device["guid"]
                 _update_cold_storage_purge_date(sdk, guid, purge_date)
+
+
+def _block_user(sdk, username):
+    user_id = _get_legacy_user_id(sdk, username)
+    sdk.users.block(user_id)
+
+
+def _unblock_user(sdk, username):
+    user_id = _get_legacy_user_id(sdk, username)
+    sdk.users.unblock(user_id)
 
 
 def _reactivate_user(sdk, username):
