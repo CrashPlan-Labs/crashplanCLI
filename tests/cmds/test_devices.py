@@ -61,7 +61,7 @@ null,"parentComputerGuid":null,"lastConnected":"2020-10-12T16:55:40.632Z","osNam
 "72.50.201.186","javaVersion":"11.0.4","modelInfo":null,"timeZone":"America/Chicago",
 "version":1525200006822,"productVersion":"8.2.2","buildVersion":26,"creationDate":
 "2020-05-14T13:03:20.302Z","modificationDate":"2020-10-12T16:55:40.632Z","loginDate":
-"2020-10-12T12:54:45.132Z","service":"CrashPlan"}}"""
+"2020-10-12T12:54:45.132Z","service":"CrashPlan","serialNumber":"TESTSERIAL0003"}}"""
 TEST_BACKUPUSAGE_RESPONSE = """{"metadata":{"timestamp":"2020-10-13T12:51:28.410Z",
 "params":{"incBackupUsage":"True","idType":"guid"}},"data":{"computerId":1767,"name":
 "SNWINTEST1","osHostname":"UNKNOWN","guid":"843290890230648046","type":"COMPUTER",
@@ -73,7 +73,7 @@ TEST_BACKUPUSAGE_RESPONSE = """{"metadata":{"timestamp":"2020-10-13T12:51:28.410
 "javaVersion":"1.8.0_144","modelInfo":null,"timeZone":"America/Los_Angeles","version":
 1512021600671,"productVersion":"6.7.1","buildVersion":4615,"creationDate":"2018-04-10T19:23:23.564Z",
 "modificationDate":"2018-06-29T17:41:12.616Z","loginDate":"2018-04-13T20:17:32.213Z","service":
-"CrashPlan","backupUsage":[{"targetComputerParentId":null,"targetComputerParentGuid":null,
+"CrashPlan","serialNumber":"TESTSERIAL0004","backupUsage":[{"targetComputerParentId":null,"targetComputerParentGuid":null,
 "targetComputerGuid":"632540230984925185","targetComputerName":"crashplan Cloud USA West",
 "targetComputerOsName":null,"targetComputerType":"SERVER","selectedFiles":0,"selectedBytes":0,
 "todoFiles":0,"todoBytes":0,"archiveBytes":119501,"billableBytes":119501,"sendRateAverage":0,
@@ -146,6 +146,7 @@ TEST_COMPUTER_PAGE = {
             "modificationDate": "2020-09-03T13:32:02.383Z",
             "loginDate": "2018-03-16T16:52:18.900Z",
             "service": "CrashPlan",
+            "serialNumber": "TESTSERIAL0001",
         },
         {
             "computerId": 1281,
@@ -182,6 +183,7 @@ TEST_COMPUTER_PAGE = {
             "modificationDate": "2020-09-08T15:43:45.875Z",
             "loginDate": "2018-03-19T20:03:45.360Z",
             "service": "CrashPlan",
+            "serialNumber": "TESTSERIAL0002",
         },
     ]
 }
@@ -687,6 +689,8 @@ def test_show_prints_device_info(runner, cli_state, backupusage_success):
     assert "119501" in result.output
     assert "2018-04-13T20:57:12.496Z" in result.output
     assert "6.7.1" in result.output
+    assert "Device Serial Number" in result.output
+    assert "TESTSERIAL0004" in result.output
 
 
 def test_show_prints_backup_set_info(runner, cli_state, backupusage_success):
@@ -710,6 +714,7 @@ def test_get_device_dataframe_returns_correct_columns(
         "osName",
         "osVersion",
         "userUid",
+        "serialNumber",
     ]
     result = _get_device_dataframe(cli_state.sdk, columns, page_size=100)
     assert "computerId" in result.columns
@@ -723,6 +728,7 @@ def test_get_device_dataframe_returns_correct_columns(
     assert "productVersion" in result.columns
     assert "osName" in result.columns
     assert "osVersion" in result.columns
+    assert "serialNumber" in result.columns
     assert "modelInfo" not in result.columns
     assert "address" not in result.columns
     assert "buildVersion" not in result.columns
@@ -823,6 +829,8 @@ def test_list_include_legal_hold_membership_merges_in_and_concats_legal_hold_inf
 
     assert "Test legal hold matter,Another Matter" in result.output
     assert "123456789,987654321" in result.output
+    assert "serialNumber" in result.output
+    assert "TESTSERIAL0001" in result.output
 
 
 def test_list_invalid_org_uid_raises_error(runner, cli_state, custom_error):

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The intended audience of this file is for pycpg consumers -- as such, changes that don't affect
 how a consumer would use the library (e.g. adding unit tests, updating documentation, etc) are not captured here.
 
+## 1.2.0
+
+### Added
+
+- Added `serialNumber` to `crashplan devices list` and `Device Serial Number` to `crashplan device show <guid>`.
+
 ## 1.1.0
 
 ### Added
