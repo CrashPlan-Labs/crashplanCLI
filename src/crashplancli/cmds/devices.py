@@ -203,7 +203,7 @@ def _device_info_keys_map():
         "productVersion": "CrashPlan Version",
         "osName": "Operating System",
         "osVersion": "Operating System Version",
-        "serialNumber": "Device Serial Number"
+        "serialNumber": "Device Serial Number",
     }
 
 
@@ -365,7 +365,7 @@ def list_devices(
         "osName",
         "osVersion",
         "userUid",
-        "serialNumber"
+        "serialNumber",
     ]
     df = _get_device_dataframe(
         sdk=state.sdk,
